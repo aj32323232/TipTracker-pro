@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Worker Management - TipTracker Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/pixi.js@7.3.2/dist/pixi.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/js/splide.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/css/splide.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .bg-gradient { background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%); }
+        .glass { backdrop-filter: blur(10px); background: rgba(255, 255, 255, 0.8); }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        .worker-card { transition: all 0.3s ease; }
+        .worker-card:hover { transform: translateY(-2px); }
+        .status-active { background: #10b981; }
+        .status-inactive { background: #ef4444; }
+        .role-badge { background: #f59e0b; }
+        #particles-canvas { position: fixed; top: 0; left: 0; z-index: -1; }
+        .filter-btn { transition: all 0.3s ease; }
+        .filter-btn.active { background: #f59e0b; color: white; }
+    </style>
+</head>
+<body class="bg-gradient min-h-screen">
+    <canvas id="particles-canvas"></canvas>
+    
+    <!-- Navigation -->
+    <nav class="glass border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 bg-gradient-to-r from-amber-500 to-orange-500 rounded-lg flex items-center justify-center">
+                            <span class="text-white font-bold text-sm">T</span>
+                        </div>
+                        <h1 class="text-xl font-bold text-slate-800">TipTracker Pro</h1>
+                    </div>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="index.html" class="text-slate-600 hover:text-amber-600 transition-colors">Dashboard</a>
+                    <a href="workers.html" class="text-amber-600 font-medium border-b-2 border-amber-600 pb-1">Workers</a>
+                    <a href="reports.html" class="text-slate-600 hover:text-amber-600 transition-colors">Reports</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header Section -->
+    <div class="py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h2 class="text-3xl font-bold text-slate-800">Worker Management</h2>
+                    <p class="text-slate-600 mt-2">Manage your team members and their information</p>
+                </div>
+                <button id="add-worker-btn" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors flex items-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                    </svg>
+                    <span>Add Worker</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters and Search -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
+        <div class="glass rounded-2xl p-6">
+            <div class="flex flex-col sm:flex-row gap-4">
+                <!-- Search -->
+                <div class="flex-1">
+                    <input type="text" id="worker-search" placeholder="Search workers..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
+                </div>
+                
+                <!-- Role Filter -->
+                <div class="flex gap-2">
+                    <button class="filter-btn px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium active" data-filter="all">
+                        All
+                    </button>
+                    <button class="filter-btn px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium" data-filter="server">
+                        Servers
+                    </button>
+                    <button class="filter-btn px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium" data-filter="bartender">
+                        Bartenders
+                    </button>
+                    <button class="filter-btn px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium" data-filter="cook">
+                        Cooks
+                    </button>
+                    <button class="filter-btn px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium" data-filter="host">
+                        Hosts
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Workers Grid -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="workers-grid">
+            <!-- Worker cards will be populated by JavaScript -->
+        </div>
+        
+        <!-- Empty State -->
+        <div id="empty-state" class="text-center py-16 hidden">
+            <div class="w-24 h-24 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-12 h-12 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                </svg>
+            </div>
+            <h3 class="text-lg font-semibold text-slate-800 mb-2">No workers found</h3>
+            <p class="text-slate-600 mb-6">Get started by adding your first team member</p>
+            <button class="bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors">
+                Add Your First Worker
+            </button>
+        </div>
+    </div>
+
+    <!-- Add/Edit Worker Modal -->
+    <div id="worker-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-8 max-w-md mx-4 w-full max-h-screen overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h3 id="modal-title" class="text-xl font-semibold text-slate-800">Add New Worker</h3>
+                <button id="close-modal" class="text-slate-400 hover:text-slate-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <form id="worker-form">
+                <!-- Photo Upload -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Photo</label>
+                    <div class="flex items-center space-x-4">
+                        <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center overflow-hidden">
+                            <img id="photo-preview" class="w-full h-full object-cover hidden" alt="Worker photo">
+                            <svg id="photo-placeholder" class="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                            </svg>
+                        </div>
+                        <button type="button" id="upload-photo" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2 px-4 rounded-lg transition-colors">
+                            Upload Photo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Name -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Full Name *</label>
+                    <input type="text" id="worker-name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500" required>
+                </div>
+
+                <!-- Role -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Role *</label>
+                    <select id="worker-role" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500" required>
+                        <option value="">Select a role</option>
+                        <option value="server">Server</option>
+                        <option value="bartender">Bartender</option>
+                        <option value="cook">Cook</option>
+                        <option value="host">Host</option>
+                        <option value="manager">Manager</option>
+                        <option value="busser">Busser</option>
+                        <option value="dishwasher">Dishwasher</option>
+                    </select>
+                </div>
+
+                <!-- Hire Date -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Hire Date</label>
+                    <input type="date" id="hire-date" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
+                </div>
+
+                <!-- Email -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Email</label>
+                    <input type="email" id="worker-email" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
+                </div>
+
+                <!-- Phone -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Phone</label>
+                    <input type="tel" id="worker-phone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex space-x-3">
+                    <button type="button" id="cancel-btn" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 px-6 rounded-lg transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors">
+                        Save Worker
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-8 max-w-sm mx-4">
+            <div class="text-center">
+                <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                </div>
+                <h3 class="text-lg font-semibold text-slate-800 mb-2">Delete Worker?</h3>
+                <p class="text-slate-600 mb-6">Are you sure you want to delete this worker? This action cannot be undone.</p>
+                <div class="flex space-x-3">
+                    <button id="cancel-delete" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 px-4 rounded-lg transition-colors">
+                        Cancel
+                    </button>
+                    <button id="confirm-delete" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors">
+                        Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="main.js"></script>
+</body>
+</html>
